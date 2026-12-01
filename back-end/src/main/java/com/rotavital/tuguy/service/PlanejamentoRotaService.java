@@ -1,14 +1,5 @@
 package com.rotavital.tuguy.service;
 
-import com.rotavital.tuguy.model.PlanejamentoRota;
-import com.rotavital.tuguy.model.bolsahemocomponente;
-import com.rotavital.tuguy.model.hospital;
-import com.rotavital.tuguy.model.requisicao;
-import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
-import com.rotavital.tuguy.repository.hospitalrepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -23,6 +14,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.rotavital.tuguy.model.PlanejamentoRota;
+import com.rotavital.tuguy.model.bolsahemocomponente;
+import com.rotavital.tuguy.model.hospital;
+import com.rotavital.tuguy.model.requisicao;
+import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
+import com.rotavital.tuguy.repository.hospitalrepository;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+
 @Service
 public class PlanejamentoRotaService {
 
@@ -33,18 +37,25 @@ public class PlanejamentoRotaService {
 
     private final bolsahemocomponenterepository bolsaRepository;
     private final hospitalrepository hospitalRepository;
+    private final Timer tempoPlanejamentoRota;
 
     public PlanejamentoRotaService(bolsahemocomponenterepository bolsaRepository,
-                                   hospitalrepository hospitalRepository) {
-        this.bolsaRepository = bolsaRepository;
-        this.hospitalRepository = hospitalRepository;
-    }
+                               hospitalrepository hospitalRepository,
+                               MeterRegistry registry) {
+    this.bolsaRepository = bolsaRepository;
+    this.hospitalRepository = hospitalRepository;
+
+    this.tempoPlanejamentoRota = Timer.builder("rotavital.planejamento.rota")
+            .description("Tempo gasto na execucao do planejamento de rotas")
+            .register(registry);
+}
 
     @Transactional(readOnly = true)
-    public PlanejamentoRota planejar(requisicao requisicao, String modalidade) {
-        if (requisicao == null || requisicao.getId() == null) {
-            throw new IllegalArgumentException("Requisição válida é obrigatória para planejar a rota.");
-        }
+public PlanejamentoRota planejar(requisicao requisicao, String modalidade) {
+    return tempoPlanejamentoRota.record(() -> planejarInterno(requisicao, modalidade));
+}
+
+private PlanejamentoRota planejarInterno(requisicao requisicao, String modalidade) {
 
         String transporte = normalizarModalidade(modalidade);
         List<bolsahemocomponente> bolsas =
