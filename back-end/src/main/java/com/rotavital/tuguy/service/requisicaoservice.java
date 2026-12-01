@@ -1,23 +1,40 @@
 package com.rotavital.tuguy.service;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.rotavital.tuguy.model.requisicao;
 import com.rotavital.tuguy.repository.requisicaorepository;
-import org.springframework.stereotype.Service;
-import java.util.List;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 
 @Service
 public class requisicaoservice {
 
     private final requisicaorepository Repository;
     private final FilaRequisicoes fila = new FilaRequisicoes();
+    private final Counter requisicoesCriadas;
 
-    public requisicaoservice(requisicaorepository Repository) {
+    public requisicaoservice(requisicaorepository Repository, MeterRegistry registry) {
         this.Repository = Repository;
+        this.requisicoesCriadas = Counter.builder("rotavital.requisicoes.criadas")
+            .description("Total de novas requisicoes cadastradas com sucesso")
+            .register(registry);
     }
 
     public requisicao salvar(requisicao requisicao) {
-        return Repository.save(requisicao);
+    boolean novaRequisicao = requisicao.getId() == null;
+
+    requisicao requisicaoSalva = Repository.save(requisicao);
+
+    if (novaRequisicao) {
+        requisicoesCriadas.increment();
     }
+
+    return requisicaoSalva;
+}
 
     public List<requisicao> listarTodos() {
         return Repository.findAll();
