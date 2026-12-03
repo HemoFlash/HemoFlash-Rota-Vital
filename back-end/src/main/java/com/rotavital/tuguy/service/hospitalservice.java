@@ -1,10 +1,8 @@
 package com.rotavital.tuguy.service;
 
 import com.rotavital.tuguy.model.hospital;
-import com.rotavital.tuguy.model.bolsahemocomponente;
-import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
 import com.rotavital.tuguy.repository.hospitalrepository;
-import com.rotavital.tuguy.repository.requisicaorepository;
+import java.util.Optional;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +18,14 @@ public class hospitalservice implements CommandLineRunner {
 
     private static final Pattern NAO_LETRAS = Pattern.compile("[^A-Z]+");
     private final hospitalrepository repository;
-    private final requisicaorepository requisicaoRepository;
-    private final bolsahemocomponenterepository bolsaRepository;
+    private final requisicaoservice requisicaoService;
+    private final bolsahemocomponenteservice bolsaService;
 
-    public hospitalservice(hospitalrepository repository, requisicaorepository requisicaoRepository,
-                           bolsahemocomponenterepository bolsaRepository) {
+    public hospitalservice(hospitalrepository repository, requisicaoservice requisicaoService,
+                           bolsahemocomponenteservice bolsaService) {
         this.repository = repository;
-        this.requisicaoRepository = requisicaoRepository;
-        this.bolsaRepository = bolsaRepository;
+        this.requisicaoService = requisicaoService;
+        this.bolsaService = bolsaService;
     }
 
     @Override
@@ -84,6 +82,16 @@ public class hospitalservice implements CommandLineRunner {
     }
 
     @Transactional(readOnly = true)
+    public Optional<hospital> consultarPorCodigo(String codigo) {
+        return repository.findByCodigoIgnoreCase(codigo);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<hospital> consultarPorNome(String nome) {
+        return repository.findByNomeIgnoreCase(nome);
+    }
+
+    @Transactional(readOnly = true)
     public boolean existePorCodigo(String codigo) {
         return codigo != null && repository.existsByCodigoIgnoreCase(codigo);
     }
@@ -95,7 +103,7 @@ public class hospitalservice implements CommandLineRunner {
                 String codigoAntigo = existente.getCodigo();
                 existente.setCodigo(codigo);
                 repository.save(existente);
-                requisicaoRepository.atualizarCodigoHospitalDestino(codigoAntigo, codigo);
+                requisicaoService.atualizarCodigoHospitalDestino(codigoAntigo, codigo);
             }
         } else if (!repository.existsByCodigoIgnoreCase(codigo)) {
             repository.save(new hospital(codigo, nome, municipio));
@@ -116,10 +124,8 @@ public class hospitalservice implements CommandLineRunner {
             return;
         }
 
-        List<bolsahemocomponente> bolsas = bolsaRepository.findAllByHospitalEstoque_Id(generico.getId());
-        bolsas.forEach(bolsa -> bolsa.setHospitalEstoque(real));
-        bolsaRepository.saveAll(bolsas);
-        requisicaoRepository.atualizarCodigoHospitalDestino(generico.getCodigo(), real.getCodigo());
+        bolsaService.atualizarHospitalEstoque(generico.getId(), real);
+        requisicaoService.atualizarCodigoHospitalDestino(generico.getCodigo(), real.getCodigo());
         repository.delete(generico);
     }
 

@@ -43,6 +43,7 @@
         </div>
         <p class="mt-2 text-sm text-hemo-textSub" th:text="${requisicao.descricao}">Descrição da requisição</p>
         <p class="mt-2 text-sm text-hemo-textMain" th:text="|Tipo sanguíneo: ${requisicao.tipoSanguineo}|">Tipo sanguíneo da requisição</p>
+        <p class="mt-2 text-sm text-hemo-textMain" th:text="|Necessidade: ${requisicao.quantidadeSolicitada} bolsa(s) de ${requisicao.componente}|">Necessidade</p>
         <p class="mt-2 text-sm text-hemo-textMain" th:if="${hospitalDestino != null}" th:text="|Destino: ${hospitalDestino.nome}|">Destino</p>
         <p class="mt-2 text-sm font-medium text-rose-600" th:if="${#strings.isEmpty(requisicao.tipoSanguineo)}">
           Esta requisição não tem tipo sanguíneo cadastrado; não é possível verificar compatibilidade.
@@ -55,6 +56,14 @@
         </div>
         <p class="mb-3 text-sm font-medium text-emerald-700" th:if="${sucessoAlocacao}" th:text="${sucessoAlocacao}"></p>
         <p class="mb-3 text-sm font-medium text-rose-600" th:if="${erroAlocacao}" th:text="${erroAlocacao}"></p>
+        <form th:if="${requisicao != null && podeAlocar}" th:action="@{/requisicoes/{id}/alocar-bolsa(id=${requisicao.id})}" method="post" class="mb-4">
+          <button class="inline-flex items-center gap-2 rounded-xl bg-hemo-moss px-4 py-3 text-sm font-semibold text-white hover:bg-hemo-mossHover" type="submit">
+            Confirmar alocação FEFO (<span th:text="${requisicao.quantidadeSolicitada}">1</span> bolsa(s))
+          </button>
+        </form>
+        <p th:if="${requisicao != null && !podeAlocar}" class="mb-4 text-sm font-medium text-rose-600">
+          Estoque compatível insuficiente para atender a quantidade solicitada.
+        </p>
         <div th:replace="~{fragments/lista-bolsas :: lista}"></div>
       </section>
     </div>

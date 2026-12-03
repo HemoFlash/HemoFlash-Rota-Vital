@@ -5,7 +5,7 @@ WORKDIR /app
 
 COPY . .
 
-RUN mvn -B -ntp -Dmaven.test.skip=true clean package
+RUN mvn -B -ntp clean verify
 
 FROM eclipse-temurin:21-jre-alpine
 

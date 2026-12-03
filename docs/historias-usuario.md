@@ -40,7 +40,7 @@ Como funcionário do hemocentro, eu gostaria de registrar requisições de hemoc
 
 **Cenário 1 — Registrar requisição válida**
 - **Dado** que o funcionário está logado no sistema
-- **E** possui os dados necessários da requisição
+- **E** informa tipo sanguíneo, componente, quantidade de bolsas e hospital de destino
 - **Quando** registrar uma solicitação de hemocomponentes
 - **Então** o sistema deve cadastrar a requisição
 - **E** atribuir um identificador à solicitação
@@ -82,6 +82,14 @@ Como funcionário do hemocentro, eu gostaria de alocar bolsas compatíveis com a
 - **Quando** o funcionário tentar realizar a alocação
 - **Então** o sistema não deve realizar a alocação
 - **E** deve informar que não existem hemocomponentes compatíveis disponíveis.
+
+**Cenário 4 — Alocar a quantidade solicitada por FEFO**
+- **Dado** que uma requisição solicita duas bolsas
+- **E** existem três bolsas compatíveis, disponíveis e não vencidas
+- **Quando** o funcionário confirmar a alocação
+- **Então** o sistema deve alocar as duas bolsas com menor data de validade
+- **E** deve manter a terceira disponível
+- **E** não deve confirmar uma alocação parcial se não houver bolsas suficientes.
 
 ---
 

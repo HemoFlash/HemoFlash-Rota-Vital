@@ -47,33 +47,6 @@ public class requisicaocontroller {
         return "requisicao";
     }
 
-    @GetMapping("/requisicoes/{requisicaoId}/alocar-bolsa")
-    public String listarBolsasParaAlocacao(@PathVariable("requisicaoId") Long requisicaoId, Model model) {
-        requisicao requisicao = Service.buscarPorId(requisicaoId);
-        model.addAttribute("requisicao", requisicao);
-        model.addAttribute("bolsas", BolsaService.testeABO(requisicao.getTipoSanguineo()));
-        model.addAttribute("podePlanejarRota", BolsaService.temBolsaAlocada(requisicaoId));
-        if (requisicao.getHospitalDestino() != null) {
-            model.addAttribute("hospitalDestino", HospitalService.buscarPorCodigo(requisicao.getHospitalDestino()));
-        }
-        return "bolsas";
-    }
-
-    @PostMapping("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}")
-    public String alocarBolsa(@PathVariable Long requisicaoId, @PathVariable Long bolsaId,
-                              RedirectAttributes redirectAttributes) {
-        requisicao requisicao = Service.buscarPorId(requisicaoId);
-        try {
-            BolsaService.alocar(bolsaId, requisicao);
-            redirectAttributes.addFlashAttribute("sucessoAlocacao",
-                    "Bolsa alocada para a requisição com sucesso.");
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("erroAlocacao", e.getMessage());
-        }
-
-        return "redirect:/requisicoes/" + requisicaoId + "/alocar-bolsa";
-    }
-
     @GetMapping("/bolsas")
     public String listarBolsas(Model model) {
         model.addAttribute("bolsas", BolsaService.listarTodos());

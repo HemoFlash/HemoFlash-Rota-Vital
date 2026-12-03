@@ -26,6 +26,30 @@ jobs:
       run: chmod +x mvnw
       working-directory: back-end
 
-    - name: Compilar e testar com Maven
+    - name: Compilar, testar domínio e executar cenários Cucumber
       run: ./mvnw clean verify
       working-directory: back-end
+
+  smoke-test-production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Aguardar o deploy do Render e validar a versão publicada
+      env:
+        EXPECTED_COMMIT: ${{ github.sha }}
+      run: |
+        for attempt in $(seq 1 36); do
+          info=$(curl --connect-timeout 5 --max-time 20 --silent --show-error --fail \
+            https://hemoflash-rota-vital.onrender.com/actuator/info 2>/dev/null || true)
+          if [ -n "$info" ] && echo "$info" | jq -e --arg sha "$EXPECTED_COMMIT" '.commit == $sha' >/dev/null; then
+            curl --connect-timeout 5 --max-time 20 --fail --silent --show-error \
+              https://hemoflash-rota-vital.onrender.com/actuator/health |
+              jq -e '.status == "UP"'
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "O Render não publicou o commit $EXPECTED_COMMIT ou a aplicação não ficou saudável."
+        exit 1
