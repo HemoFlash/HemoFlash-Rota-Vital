@@ -71,6 +71,22 @@
         </div>
 
         <div>
+          <label for="componente" class="mb-2 block text-sm font-semibold text-hemo-textMain">Componente</label>
+          <select id="componente" th:field="*{componente}" required class="w-full rounded-xl border border-hemo-border bg-white px-4 py-3 text-sm text-hemo-textMain focus:border-hemo-moss focus:outline-none focus:ring-2 focus:ring-hemo-moss/20">
+            <option value="Hemácias">Hemácias</option>
+            <option value="Plasma">Plasma</option>
+            <option value="Plaquetas">Plaquetas</option>
+          </select>
+          <small class="mt-1 block text-sm text-rose-600" th:if="${#fields.hasErrors('componente')}" th:errors="*{componente}"></small>
+        </div>
+
+        <div>
+          <label for="quantidadeSolicitada" class="mb-2 block text-sm font-semibold text-hemo-textMain">Quantidade de bolsas</label>
+          <input id="quantidadeSolicitada" type="number" min="1" th:field="*{quantidadeSolicitada}" required class="w-full rounded-xl border border-hemo-border bg-white px-4 py-3 text-sm text-hemo-textMain focus:border-hemo-moss focus:outline-none focus:ring-2 focus:ring-hemo-moss/20">
+          <small class="mt-1 block text-sm text-rose-600" th:if="${#fields.hasErrors('quantidadeSolicitada')}" th:errors="*{quantidadeSolicitada}"></small>
+        </div>
+
+        <div>
           <label for="hospitalDestino" class="mb-2 block text-sm font-semibold text-hemo-textMain">Hospital de destino</label>
           <select id="hospitalDestino" th:field="*{hospitalDestino}" required class="w-full rounded-xl border border-hemo-border bg-white px-4 py-3 text-sm text-hemo-textMain focus:border-hemo-moss focus:outline-none focus:ring-2 focus:ring-hemo-moss/20">
             <option value="">Selecione um hospital</option>

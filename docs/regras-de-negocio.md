@@ -1,23 +1,23 @@
 # Rota Vital — Regras de Negócio (Service Layer)
 
-> Complementa `modelo-dominio.md`. Aqui as regras já vêm mapeadas por serviço/método/exceção, prontas para virar código na Unidade 1 de POO.
+> Complementa o modelo de domínio e registra as regras aplicadas pela implementação atual.
 
 ## RequisicaoService
 
 | ID | Regra | Onde aplicar | Erro sugerido | Origem |
 |---|---|---|---|---|
-| RN01 | `hospitalId`, `tipoABORh`, `componente` e `quantidade` são obrigatórios ao registrar requisição | `registrar()` | `CampoObrigatorioAusenteException` indicando qual campo falta | HU02 C2 |
-| RN02 | Requisição registrada recebe `id` automático e `status = PENDENTE` | `registrar()` | — | HU02 C1 |
-| RN03 | `tipoABORh` deve ser um valor válido do enum de tipos sanguíneos | `registrar()` / validação de entrada | `TipoSanguineoInvalidoException` | HU04 |
+| RN01 | `hospitalDestino`, `tipoSanguineo`, `componente` e `quantidadeSolicitada` são obrigatórios ao registrar requisição; a quantidade deve ser maior que zero | `requisicaocontroller.salvar()` e validação de entrada | Erros de validação associados ao campo | HU02 C2 |
+| RN02 | Requisição registrada recebe `id` automático; registros anteriores à quantidade solicitada mantêm o padrão de uma bolsa | `requisicaoservice.salvar()` / migração SQL | — | HU02 C1 |
+| RN03 | `tipoSanguineo` deve ser um dos oito tipos ABO/Rh aceitos pelo domínio | `TipoSanguineo` na criação da alocação | `IllegalArgumentException` | HU04 |
 
 ## BolsaService / AlocacaoService
 
 | ID | Regra | Onde aplicar | Erro sugerido | Origem |
 |---|---|---|---|---|
-| RN04 | Bolsa só pode ser alocada se `status == DISPONIVEL` e `dataValidade >= hoje` | `alocar()` | `BolsaVencidaException` / `BolsaIndisponivelException` | HU03 C1 |
-| RN05 | Entre bolsas compatíveis e disponíveis, alocar primeiro a de menor `dataValidade` (FEFO); ao alocar, associar à requisição e alterar o status para `ALOCADA`, removendo-a da disponibilidade para outras requisições | `alocar()` — seleção FEFO e atualização do vínculo/status | — | HU03 C2 |
-| RN06 | Se não houver bolsa compatível disponível, não alocar e retornar mensagem explicativa | `alocar()` | `NenhumaBolsaCompativelException` | HU03 C3 |
-| RN07 | Para concentrado de hemácias, compatibilidade ABO/Rh entre tipo da requisição (receptor) e tipo da bolsa (doador) checada via tabela fixa antes da alocação; a regra é didática e não clínica | `testeABO()` | `IncompatibilidadeSanguineaException` | HU04 |
+| RN04 | Bolsa só pode ser alocada se estiver disponível (ou já pertencer à mesma alocação), não estiver vencida e for compatível com tipo e componente solicitados | `Alocacao.confirmar()` | `IllegalStateException` se a quantidade elegível for insuficiente | HU03 C1 |
+| RN05 | Selecionar, sem duplicidade, exatamente a quantidade solicitada de bolsas elegíveis, em ordem crescente de validade (FEFO); confirmar todas em uma transação e marcar como `ALOCADA` | `Alocacao.confirmar()` e `BolsaAlocacaoAdapter.persistir()` | A alocação é rejeitada integralmente se uma invariante falhar | HU03 C2 |
+| RN06 | Se não houver bolsas compatíveis/disponíveis em quantidade suficiente, não confirmar nenhuma alocação e informar a quantidade encontrada | `AlocacaoService.confirmar()` | `IllegalStateException` com a quantidade solicitada e encontrada | HU03 C3 |
+| RN07 | Compatibilidade ABO/Rh entre receptor (requisição) e doador (bolsa) é checada pela matriz fixa; a regra é didática e não clínica | `TipoSanguineo.recebeDe()` | Tipo inválido gera `IllegalArgumentException` | HU04 |
 
 ## EstoqueService
 

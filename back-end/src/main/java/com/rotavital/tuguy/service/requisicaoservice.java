@@ -3,6 +3,7 @@ package com.rotavital.tuguy.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.rotavital.tuguy.model.requisicao;
 import com.rotavital.tuguy.repository.requisicaorepository;
@@ -43,6 +44,11 @@ public class requisicaoservice {
     public requisicao buscarPorId(Long id) {
         return Repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Requisição não encontrada com o id: " + id));
+    }
+
+    @Transactional
+    public int atualizarCodigoHospitalDestino(String codigoAntigo, String novoCodigo) {
+        return Repository.atualizarCodigoHospitalDestino(codigoAntigo, novoCodigo);
     }
 
     public void deletar(Long id) {

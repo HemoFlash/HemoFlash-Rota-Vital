@@ -1,7 +1,7 @@
 package com.rotavital.tuguy.service;
 
 import com.rotavital.tuguy.model.bolsahemocomponente;
-import com.rotavital.tuguy.model.requisicao;
+import com.rotavital.tuguy.model.hospital;
 import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Comparator;
 
 @Service
 public class bolsahemocomponenteservice {
@@ -71,6 +72,16 @@ public class bolsahemocomponenteservice {
         return !repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicaoId, "ALOCADA").isEmpty();
     }
 
+    public List<bolsahemocomponente> listarAlocadasPorRequisicao(Long requisicaoId) {
+        return repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicaoId, "ALOCADA");
+    }
+
+    public void atualizarHospitalEstoque(Long hospitalId, hospital novoHospital) {
+        List<bolsahemocomponente> bolsas = repository.findAllByHospitalEstoque_Id(hospitalId);
+        bolsas.forEach(bolsa -> bolsa.setHospitalEstoque(novoHospital));
+        repository.saveAll(bolsas);
+    }
+
     public List<bolsahemocomponente> testeABO(String tipoRequisicao) {
         List<bolsahemocomponente> compativeis = repository.findAll().stream()
                 .filter(bolsa -> compatibilidadeABOService.testeABO(
@@ -79,34 +90,22 @@ public class bolsahemocomponenteservice {
         return fefoService.listarEmOrdemFefo(compativeis);
     }
 
-    @Transactional
-    public bolsahemocomponente alocar(Long bolsaId, requisicao requisicao) {
-        if (requisicao == null || requisicao.getId() == null) {
-            throw new IllegalArgumentException("Requisição válida é obrigatória para alocar uma bolsa");
-        }
-
-        bolsahemocomponente bolsa = repository.findById(bolsaId)
-                .orElseThrow(() -> new IllegalArgumentException("Bolsa não encontrada com o id: " + bolsaId));
-
-        if (!bolsa.estaDisponivel()) {
-            throw new IllegalStateException("A bolsa não está mais disponível para alocação");
-        }
-
-        if (!compatibilidadeABOService.testeABO(requisicao.getTipoSanguineo(), bolsa.getTipoSanguineo())) {
-            throw new IllegalArgumentException("A bolsa não é compatível com o tipo sanguíneo da requisição");
-        }
-
-        List<bolsahemocomponente> alocacoesAnteriores =
-                repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicao.getId(), "ALOCADA");
-        for (bolsahemocomponente alocacaoAnterior : alocacoesAnteriores) {
-            alocacaoAnterior.setRequisicao(null);
-            alocacaoAnterior.setStatus(alocacaoAnterior.estaVencida() ? "VENCIDA" : "DISPONIVEL");
-            repository.save(alocacaoAnterior);
-        }
-
-        bolsa.setRequisicao(requisicao);
-        bolsa.setStatus("ALOCADA");
-        return repository.save(bolsa);
+    @Transactional(readOnly = true)
+    public List<bolsahemocomponente> listarParaAlocacao(Long requisicaoId, String tipoSanguineo,
+                                                        String componente) {
+        return repository.findAll().stream()
+                .filter(bolsa -> bolsa.estaDisponivel()
+                        || bolsa.getRequisicao() != null
+                        && requisicaoId.equals(bolsa.getRequisicao().getId())
+                        && "ALOCADA".equalsIgnoreCase(bolsa.getStatus()))
+                .filter(bolsa -> !bolsa.estaVencida())
+                .filter(bolsa -> compatibilidadeABOService.testeABO(tipoSanguineo, bolsa.getTipoSanguineo()))
+                .filter(bolsa -> bolsa.getComponente() != null
+                        && bolsa.getComponente().equalsIgnoreCase(componente))
+                .sorted(Comparator.comparing(bolsahemocomponente::getDataValidade)
+                        .thenComparing(bolsa -> bolsa.getCodigo() == null ? "" : bolsa.getCodigo(),
+                                String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     public Optional<bolsahemocomponente> buscarPorId(Long id) {
