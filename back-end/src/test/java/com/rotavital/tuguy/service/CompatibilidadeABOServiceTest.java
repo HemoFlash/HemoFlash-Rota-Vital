@@ -14,7 +14,7 @@ class CompatibilidadeABOServiceTest {
     private final CompatibilidadeABOService service = new CompatibilidadeABOService();
 
     @Test
-    void testeABOAplicaTodaMatrizDeCompatibilidadeParaHemacias() {
+    void testeABOAplicaTodaMatrizDidaticaDeCompatibilidade() {
         Map<String, Set<String>> tiposDoadoresPorReceptor = Map.of(
                 "O-", Set.of("O-"),
                 "O+", Set.of("O-", "O+"),

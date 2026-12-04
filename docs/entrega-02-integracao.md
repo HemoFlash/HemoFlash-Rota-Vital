@@ -5,6 +5,13 @@
 O sistema utiliza o índice hash, a compatibilidade ABO/Rh e o FEFO na página
 de alocação da requisição.
 
+## Escopo da matriz ABO/Rh
+
+A matriz é aplicada uniformemente a hemácias, plasma e plaquetas por decisão
+didática do projeto. Ela usa a mesma tabela de tipos doadores para todos os
+componentes e não representa regras clínicas específicas de compatibilidade
+para cada hemocomponente.
+
 Arquivo principal:
 `back-end/src/main/java/com/rotavital/tuguy/service/bolsahemocomponenteservice.java`
 

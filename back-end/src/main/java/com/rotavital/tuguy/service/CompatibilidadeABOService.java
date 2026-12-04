@@ -12,9 +12,10 @@ public class CompatibilidadeABOService {
     private static final String[] TIPOS_SANGUINEOS = {"O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"};
 
     /*
-     * Matriz de compatibilidade ABO/Rh para hemácias, seguindo a convenção:
-     * linhas = receptor e colunas = doador.
-     * A célula [receptor][doador] indica se a bolsa é compatível com a requisição.
+     * Matriz didática ABO/Rh aplicada uniformemente a todos os componentes.
+     * É uma simplificação do projeto, não uma regra clínica específica para
+     * plasma ou plaquetas. Linhas = receptor e colunas = doador.
+     * A célula [receptor][doador] indica se a bolsa é aceita pela requisição.
      */
     private static final boolean[][] MATRIZ_COMPATIBILIDADE = {
             {true, false, false, false, false, false, false, false}, // O-

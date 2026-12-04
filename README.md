@@ -239,13 +239,6 @@ O sistema calcula a rota entre o hospital de estoque da bolsa e o destino da req
   - Testes Java de hash/compatibilidade e vizinho mais próximo: [`EspalhamentoHashTest.java`](./back-end/src/test/java/com/rotavital/tuguy/service/EspalhamentoHashTest.java) · [`ConsultaHashCompatibilidadeTest.java`](./back-end/src/test/java/com/rotavital/tuguy/service/ConsultaHashCompatibilidadeTest.java) · [`RoteamentoVizinhoMaisProximoServiceTest.java`](./back-end/src/test/java/com/rotavital/tuguy/service/RoteamentoVizinhoMaisProximoServiceTest.java)
   - Fluxo integrado: [`entrega-02-integracao.md`](./docs/entrega-02-integracao.md)
 
-> **Pendente para encerrar a auditoria:** confirmar que o grafo C de demonstração
-> com cinco vértices atende ao critério da disciplina. Se for exigida uma rede
-> configurável ou equivalente à rede Java, ampliar o grafo e seus testes antes
-> de marcar a Unidade 2 como concluída.
-
-- Links dos artefatos:
-
 ---
 
 ### 📊 EST (Estatística)

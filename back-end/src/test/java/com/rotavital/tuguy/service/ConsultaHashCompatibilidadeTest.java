@@ -42,6 +42,25 @@ class ConsultaHashCompatibilidadeTest {
     }
 
     @Test
+    void aplicaAMesmaMatrizDidaticaAPlasmaEPlaquetasSemMisturarComponentes() {
+        var indice = new EspalhamentoHash();
+        var repository = mock(bolsahemocomponenterepository.class);
+        var service = new bolsahemocomponenteservice(repository,
+                new CompatibilidadeABOService(),
+                new bolsahemocomponentefefoservice(),
+                indice);
+        var plasmaCompativel = bolsa("P-O-", "O-", 3, "Plasma");
+        var plaquetasCompativeis = bolsa("PL-O-", "O-", 5, "Plaquetas");
+        var plaquetasIncompativeis = bolsa("PL-B+", "B+", 1, "Plaquetas");
+        indice.reconstruir(List.of(plasmaCompativel, plaquetasCompativeis, plaquetasIncompativeis));
+
+        assertEquals(List.of(plasmaCompativel),
+                service.consultarPorHashCompatibilidadeFefo(pedido("A+", "Plasma")));
+        assertEquals(List.of(plaquetasCompativeis),
+                service.consultarPorHashCompatibilidadeFefo(pedido("A+", "Plaquetas")));
+    }
+
+    @Test
     void consultaSemComponenteNaoFazVarreduraDoRepositorio() {
         var repository = mock(bolsahemocomponenterepository.class);
         var service = new bolsahemocomponenteservice(repository,

@@ -54,6 +54,10 @@ A matriz possui oito tipos sanguíneos:
 Como o número de tipos é constante, a operação completa pode ser considerada
 `O(1)` na prática.
 
+Neste projeto didático, a tabela é aplicada uniformemente a hemácias, plasma e
+plaquetas. Isso simplifica o modelo e não substitui regras clínicas específicas
+para cada componente.
+
 Sem esse limite fixo, a busca sequencial dos tipos teria `O(t)`, sendo `t` o
 tamanho do vetor de tipos.
 

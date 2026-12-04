@@ -69,7 +69,9 @@ movimentação dos elementos.
 Arquivo: `back-end/src/main/c/CompatibilidadeABO.c`
 
 `TIPOS_SANGUINEOS` é um vetor de nomes e
-`MATRIZ_COMPATIBILIDADE` é uma matriz bidimensional booleana.
+`MATRIZ_COMPATIBILIDADE` é uma matriz bidimensional booleana. No projeto, a
+mesma matriz didática é aplicada a todos os componentes; isso não representa
+regras clínicas específicas de plasma ou plaquetas.
 `indiceTipoSanguineo()` encontra a posição do receptor ou doador.
 `testeABO()` consulta `MATRIZ_COMPATIBILIDADE[receptor][doador]`.
 
