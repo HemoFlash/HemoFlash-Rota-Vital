@@ -14,10 +14,10 @@
 
 | ID | Regra | Onde aplicar | Erro sugerido | Origem |
 |---|---|---|---|---|
-| RN04 | Bolsa só pode ser alocada se estiver disponível (ou já pertencer à mesma alocação), não estiver vencida e for compatível com tipo e componente solicitados | `Alocacao.confirmar()` | `IllegalStateException` se a quantidade elegível for insuficiente | HU03 C1 |
-| RN05 | Selecionar, sem duplicidade, exatamente a quantidade solicitada de bolsas elegíveis, em ordem crescente de validade (FEFO); confirmar todas em uma transação e marcar como `ALOCADA` | `Alocacao.confirmar()` e `BolsaAlocacaoAdapter.persistir()` | A alocação é rejeitada integralmente se uma invariante falhar | HU03 C2 |
-| RN06 | Se não houver bolsas compatíveis/disponíveis em quantidade suficiente, não confirmar nenhuma alocação e informar a quantidade encontrada | `AlocacaoService.confirmar()` | `IllegalStateException` com a quantidade solicitada e encontrada | HU03 C3 |
-| RN07 | Compatibilidade ABO/Rh entre receptor (requisição) e doador (bolsa) é checada pela matriz fixa; a regra é didática e não clínica | `TipoSanguineo.recebeDe()` | Tipo inválido gera `IllegalArgumentException` | HU04 |
+| RN04 | Bolsa só pode ser alocada se `status == DISPONIVEL` e `dataValidade >= hoje` | `alocar()` | `BolsaVencidaException` / `BolsaIndisponivelException` | HU03 C1 |
+| RN05 | Entre bolsas compatíveis e disponíveis, alocar primeiro a de menor `dataValidade` (FEFO); ao alocar, associar à requisição e alterar o status para `ALOCADA`, removendo-a da disponibilidade para outras requisições | `alocar()` — seleção FEFO e atualização do vínculo/status | — | HU03 C2 |
+| RN06 | Se não houver bolsa compatível disponível, não alocar e retornar mensagem explicativa | `alocar()` | `NenhumaBolsaCompativelException` | HU03 C3 |
+| RN07 | Para todos os componentes, a compatibilidade ABO/Rh didática entre tipo da requisição (receptor) e tipo da bolsa (doador) é checada via matriz fixa antes da alocação; esta simplificação não representa regras clínicas específicas para hemácias, plasma ou plaquetas | `testeABO()` | `IncompatibilidadeSanguineaException` | HU04 |
 
 ## EstoqueService
 

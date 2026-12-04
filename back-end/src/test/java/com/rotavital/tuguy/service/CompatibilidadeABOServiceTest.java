@@ -14,7 +14,7 @@ class CompatibilidadeABOServiceTest {
     private final CompatibilidadeABOService service = new CompatibilidadeABOService();
 
     @Test
-    void testeABOAplicaTodaMatrizDeCompatibilidadeParaHemacias() {
+    void testeABOAplicaTodaMatrizDidaticaDeCompatibilidade() {
         Map<String, Set<String>> tiposDoadoresPorReceptor = Map.of(
                 "O-", Set.of("O-"),
                 "O+", Set.of("O-", "O+"),
@@ -46,5 +46,12 @@ class CompatibilidadeABOServiceTest {
     @Test
     void testeABONormalizaEspacosEMinusculas() {
         assertTrue(service.testeABO(" aB+ ", " o- "));
+    }
+
+    @Test
+    void tiposDoadoresCompativeisRetornaTodosOsTiposPermitidosPelaMatriz() {
+        assertEquals(Set.of("O-", "O+", "A-", "A+"),
+                Set.copyOf(service.tiposDoadoresCompativeis("A+")));
+        assertTrue(service.tiposDoadoresCompativeis("tipo inválido").isEmpty());
     }
 }

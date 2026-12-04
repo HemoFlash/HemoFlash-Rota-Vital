@@ -11,6 +11,11 @@ static const char *TIPOS_SANGUINEOS[TOTAL_TIPOS_SANGUINEOS] = {
     "O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"
 };
 
+/*
+ * Regra didática uniforme para todos os componentes do projeto; não representa
+ * protocolos clínicos específicos de plasma ou plaquetas.
+ * Linhas = receptor; colunas = doador.
+ */
 static const bool MATRIZ_COMPATIBILIDADE[TOTAL_TIPOS_SANGUINEOS][TOTAL_TIPOS_SANGUINEOS] = {
     {true,  false, false, false, false, false, false, false}, // O-
     {true,  true,  false, false, false, false, false, false}, // O+

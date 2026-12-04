@@ -32,8 +32,8 @@ public class requisicao {
     private String tipoSanguineo;
 
     @NotBlank(message = "Componente é obrigatório")
-    @Column(nullable = false, columnDefinition = "varchar(255) default 'Hemácias'")
-    private String componente = "Hemácias";
+    @Column(nullable = false)
+    private String componente;
 
     @Min(value = 1, message = "A quantidade solicitada deve ser maior que zero")
     @Column(name = "quantidade_solicitada", nullable = false, columnDefinition = "integer default 1")

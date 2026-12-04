@@ -1,3 +1,4 @@
+ALTER TABLE bolsas_hemocomponentes ALTER COLUMN codigo DROP NOT NULL;
 ALTER TABLE users DROP CONSTRAINT IF EXISTS UK5IIM42DXO1FE4CVGYQ67IU2BA;
 ALTER TABLE requisicoes ADD COLUMN IF NOT EXISTS componente VARCHAR(255) DEFAULT 'Hemácias' NOT NULL;
 UPDATE requisicoes SET componente = 'Hemácias' WHERE componente IS NULL OR TRIM(componente) = '';
