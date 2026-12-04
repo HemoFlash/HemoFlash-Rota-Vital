@@ -34,6 +34,13 @@
               <button class="inline-flex items-center rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700" type="submit">Remover</button>
             </form>
           </div>
+
+          <form th:if="${requisicao != null && bolsa.estaDisponivel()}"
+                th:action="@{/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}(requisicaoId=${requisicao.id},bolsaId=${bolsa.id})}"
+                method="post">
+            <button class="inline-flex items-center rounded-lg bg-hemo-moss px-3 py-2 text-xs font-semibold text-white hover:bg-hemo-mossHover" type="submit">Alocar</button>
+          </form>
+
           <span th:if="${requisicao != null && bolsa.requisicao != null && bolsa.requisicao.id == requisicao.id}"
                 class="text-xs font-semibold text-amber-700">Já alocada</span>
         </td>

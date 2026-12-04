@@ -2,17 +2,17 @@ package com.rotavital.tuguy.service;
 
 import com.rotavital.tuguy.model.bolsahemocomponente;
 import com.rotavital.tuguy.model.hospital;
+import com.rotavital.tuguy.model.requisicao;
 import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Comparator;
 
 @Service
 public class bolsahemocomponenteservice {
@@ -110,10 +110,15 @@ public class bolsahemocomponenteservice {
         if (requisicao.getComponente() == null || requisicao.getComponente().isBlank()) {
             return List.of();
         }
+
         List<bolsahemocomponente> candidatas = indiceHash.consultarPorTipos(
                 compatibilidadeABOService.tiposDoadoresCompativeis(requisicao.getTipoSanguineo()),
                 requisicao.getComponente());
         candidatas = candidatas.stream()
+                .filter(bolsa -> bolsa.estaDisponivel()
+                        || bolsa.getRequisicao() != null
+                        && requisicao.getId().equals(bolsa.getRequisicao().getId()))
+                .filter(bolsa -> !bolsa.estaVencida())
                 .filter(bolsa -> compatibilidadeABOService.testeABO(
                         requisicao.getTipoSanguineo(), bolsa.getTipoSanguineo()))
                 .toList();
@@ -129,7 +134,8 @@ public class bolsahemocomponenteservice {
         bolsahemocomponente bolsa = repository.findById(bolsaId)
                 .orElseThrow(() -> new IllegalArgumentException("Bolsa não encontrada com o id: " + bolsaId));
 
-        if (!bolsa.estaDisponivel()) {
+        if (!bolsa.estaDisponivel() && (bolsa.getRequisicao() == null
+                || !requisicao.getId().equals(bolsa.getRequisicao().getId()))) {
             throw new IllegalStateException("A bolsa não está mais disponível para alocação");
         }
 
@@ -138,7 +144,7 @@ public class bolsahemocomponenteservice {
         }
         if (requisicao.getComponente() != null && !requisicao.getComponente().isBlank()
                 && !EspalhamentoHash.normalizarComponente(requisicao.getComponente())
-                .equals(EspalhamentoHash.normalizarComponente(bolsa.getComponente()))) {
+                        .equals(EspalhamentoHash.normalizarComponente(bolsa.getComponente()))) {
             throw new IllegalArgumentException("O componente da bolsa não corresponde à requisição");
         }
 
@@ -150,17 +156,20 @@ public class bolsahemocomponenteservice {
         List<bolsahemocomponente> alocacoesAnteriores =
                 repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicao.getId(), "ALOCADA");
         for (bolsahemocomponente alocacaoAnterior : alocacoesAnteriores) {
-            alocacaoAnterior.setRequisicao(null);
-            alocacaoAnterior.setStatus(alocacaoAnterior.estaVencida() ? "VENCIDA" : "DISPONIVEL");
-            indiceHash.remover(alocacaoAnterior);
-            repository.save(alocacaoAnterior);
-            indiceHash.inserir(alocacaoAnterior);
+            if (!alocacaoAnterior.getId().equals(bolsaId)) {
+                alocacaoAnterior.setRequisicao(null);
+                alocacaoAnterior.setStatus(alocacaoAnterior.estaVencida() ? "VENCIDA" : "DISPONIVEL");
+                indiceHash.remover(alocacaoAnterior);
+                repository.save(alocacaoAnterior);
+                indiceHash.inserir(alocacaoAnterior);
+            }
         }
 
         bolsa.setRequisicao(requisicao);
         bolsa.setStatus("ALOCADA");
         indiceHash.remover(bolsa);
         bolsahemocomponente alocada = repository.save(bolsa);
+        indiceHash.inserir(alocada);
         return alocada;
     }
 
