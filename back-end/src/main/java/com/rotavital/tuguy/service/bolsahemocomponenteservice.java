@@ -1,7 +1,7 @@
 package com.rotavital.tuguy.service;
 
 import com.rotavital.tuguy.model.bolsahemocomponente;
-import com.rotavital.tuguy.model.requisicao;
+import com.rotavital.tuguy.model.hospital;
 import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Comparator;
 
 @Service
 public class bolsahemocomponenteservice {
@@ -81,6 +82,16 @@ public class bolsahemocomponenteservice {
 
     public boolean temBolsaAlocada(Long requisicaoId) {
         return !repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicaoId, "ALOCADA").isEmpty();
+    }
+
+    public List<bolsahemocomponente> listarAlocadasPorRequisicao(Long requisicaoId) {
+        return repository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicaoId, "ALOCADA");
+    }
+
+    public void atualizarHospitalEstoque(Long hospitalId, hospital novoHospital) {
+        List<bolsahemocomponente> bolsas = repository.findAllByHospitalEstoque_Id(hospitalId);
+        bolsas.forEach(bolsa -> bolsa.setHospitalEstoque(novoHospital));
+        repository.saveAll(bolsas);
     }
 
     public List<bolsahemocomponente> testeABO(String tipoRequisicao) {

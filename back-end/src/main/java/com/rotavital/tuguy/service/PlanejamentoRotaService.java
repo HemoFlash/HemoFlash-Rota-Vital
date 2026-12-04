@@ -1,14 +1,5 @@
 package com.rotavital.tuguy.service;
 
-import com.rotavital.tuguy.model.PlanejamentoRota;
-import com.rotavital.tuguy.model.bolsahemocomponente;
-import com.rotavital.tuguy.model.hospital;
-import com.rotavital.tuguy.model.requisicao;
-import com.rotavital.tuguy.repository.bolsahemocomponenterepository;
-import com.rotavital.tuguy.repository.hospitalrepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -23,6 +14,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.rotavital.tuguy.model.PlanejamentoRota;
+import com.rotavital.tuguy.model.bolsahemocomponente;
+import com.rotavital.tuguy.model.hospital;
+import com.rotavital.tuguy.model.requisicao;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+
 @Service
 public class PlanejamentoRotaService {
 
@@ -31,27 +33,34 @@ public class PlanejamentoRotaService {
     private static final int VELOCIDADE_REFRIGERADO_KMH = 50;
     private static final int VELOCIDADE_NAO_REFRIGERADO_KMH = 70;
 
-    private final bolsahemocomponenterepository bolsaRepository;
-    private final hospitalrepository hospitalRepository;
+    private final bolsahemocomponenteservice bolsaService;
+    private final hospitalservice hospitalService;
     private final RoteamentoVizinhoMaisProximoService vizinhoMaisProximoService;
+    private final Timer tempoPlanejamentoRota;
 
-    public PlanejamentoRotaService(bolsahemocomponenterepository bolsaRepository,
-                                   hospitalrepository hospitalRepository,
-                                   RoteamentoVizinhoMaisProximoService vizinhoMaisProximoService) {
-        this.bolsaRepository = bolsaRepository;
-        this.hospitalRepository = hospitalRepository;
+    public PlanejamentoRotaService(
+            bolsahemocomponenteservice bolsaService,
+            hospitalservice hospitalService,
+            RoteamentoVizinhoMaisProximoService vizinhoMaisProximoService,
+            MeterRegistry registry) {
+        this.bolsaService = bolsaService;
+        this.hospitalService = hospitalService;
         this.vizinhoMaisProximoService = vizinhoMaisProximoService;
+        this.tempoPlanejamentoRota = Timer.builder("rotavital.planejamento.rota")
+                .description("Tempo gasto na execucao do planejamento de rotas")
+                .register(registry);
     }
+  
 
     @Transactional(readOnly = true)
-    public PlanejamentoRota planejar(requisicao requisicao, String modalidade) {
-        if (requisicao == null || requisicao.getId() == null) {
-            throw new IllegalArgumentException("Requisição válida é obrigatória para planejar a rota.");
-        }
+public PlanejamentoRota planejar(requisicao requisicao, String modalidade) {
+    return tempoPlanejamentoRota.record(() -> planejarInterno(requisicao, modalidade));
+}
+
+private PlanejamentoRota planejarInterno(requisicao requisicao, String modalidade) {
 
         String transporte = normalizarModalidade(modalidade);
-        List<bolsahemocomponente> bolsas =
-                bolsaRepository.findAllByRequisicao_IdAndStatusIgnoreCase(requisicao.getId(), "ALOCADA");
+        List<bolsahemocomponente> bolsas = bolsaService.listarAlocadasPorRequisicao(requisicao.getId());
         if (bolsas.isEmpty()) {
             return resultado("SEM_BOLSA", "Nenhuma bolsa está alocada a esta requisição.",
                     null, null, transporte, List.of(), 0, null, null, null, null);
@@ -60,7 +69,7 @@ public class PlanejamentoRotaService {
         String codigoDestino = requisicao.getHospitalDestino();
         hospital destino = codigoDestino == null || codigoDestino.isBlank()
                 ? null
-                : hospitalRepository.findByCodigoIgnoreCase(codigoDestino).orElse(null);
+                : hospitalService.consultarPorCodigo(codigoDestino).orElse(null);
         if (destino == null) {
             return resultado("SEM_DESTINO", "O hospital de destino não está cadastrado.",
                     null, requisicao.getHospitalDestino(), transporte, List.of(), 0, null, null, null, null);
@@ -135,7 +144,7 @@ public class PlanejamentoRotaService {
     private Caminho buscarCaminho(String origem, String destino,
                                   Map<String, List<RoteamentoVizinhoMaisProximoService.Trecho>> grafo) {
         if (origem.equals(destino)) {
-            hospital atual = hospitalRepository.findByCodigoIgnoreCase(origem).orElseThrow();
+            hospital atual = hospitalService.consultarPorCodigo(origem).orElseThrow();
             return new Caminho(List.of(atual.getNome()), 0);
         }
 
@@ -175,7 +184,7 @@ public class PlanejamentoRotaService {
         }
         Collections.reverse(codigos);
         List<String> hospitais = codigos.stream()
-                .map(codigo -> hospitalRepository.findByCodigoIgnoreCase(codigo)
+                .map(codigo -> hospitalService.consultarPorCodigo(codigo)
                         .map(hospital::getNome)
                         .orElse(codigo))
                 .toList();
@@ -238,8 +247,8 @@ public class PlanejamentoRotaService {
     private void adicionarTrechoEntreHospitais(
                                                 Map<String, List<RoteamentoVizinhoMaisProximoService.Trecho>> grafo,
                                                 String nomeOrigem, String nomeDestino, double distanciaKm) {
-        hospital origem = hospitalRepository.findByNomeIgnoreCase(nomeOrigem).orElse(null);
-        hospital destino = hospitalRepository.findByNomeIgnoreCase(nomeDestino).orElse(null);
+        hospital origem = hospitalService.consultarPorNome(nomeOrigem).orElse(null);
+        hospital destino = hospitalService.consultarPorNome(nomeDestino).orElse(null);
         if (origem != null && destino != null) {
             adicionarTrechoBidirecional(grafo, origem.getCodigo(), destino.getCodigo(), distanciaKm);
         }
@@ -248,8 +257,8 @@ public class PlanejamentoRotaService {
     private void adicionarTrechoBidirecional(
                                              Map<String, List<RoteamentoVizinhoMaisProximoService.Trecho>> grafo,
                                              String origem, String destino, double distanciaKm) {
-        if (hospitalRepository.existsByCodigoIgnoreCase(origem)
-                && hospitalRepository.existsByCodigoIgnoreCase(destino)) {
+        if (hospitalService.existePorCodigo(origem)
+                && hospitalService.existePorCodigo(destino)) {
             grafo.computeIfAbsent(origem, chave -> new ArrayList<>())
                     .add(new RoteamentoVizinhoMaisProximoService.Trecho(destino, distanciaKm));
             grafo.computeIfAbsent(destino, chave -> new ArrayList<>())
@@ -308,7 +317,7 @@ public class PlanejamentoRotaService {
 
     private List<String> nomesHospitais(List<String> codigos) {
         return codigos.stream()
-                .map(codigo -> hospitalRepository.findByCodigoIgnoreCase(codigo)
+                .map(codigo -> hospitalService.consultarPorCodigo(codigo)
                         .map(hospital::getNome)
                         .orElse(codigo))
                 .toList();

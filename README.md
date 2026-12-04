@@ -1,7 +1,7 @@
 # Rota Vital — Gestão e Distribuição de Hemocomponentes na Rede de Sangue
 
 > Projeto Integrador — 3º Semestre ADS · Squad **Tuguy**
-> **Última atualização:** `19/10/2026 — Entrega 03 (POO)`
+> **Última atualização:** `02/12/2026 — Entrega final DDD`
 
 ---
 
@@ -33,6 +33,22 @@ O sistema gerencia o estoque por tipo e componente, recebe requisições dos hos
 | Versionamento | Git / GitHub |
 | CI/CD | GitHub Actions |
 
+## Arquitetura DDD
+
+A aplicação segue como **monólito modular**. O plano de domínio identifica Requisições Hospitalares e Compatibilidade/Alocação como core, apoiados por Estoque, Logística/Transporte, Monitoramento da Cadeia Fria, Inteligência Operacional e Identidade. Não foram criados microsserviços.
+
+O agregado core de Alocação está separado por camadas em `back-end/src/main/java/com/rotavital/tuguy/contextos/alocacao/`: domínio puro, aplicação e apresentação. O adaptador de persistência fica junto ao contexto dono dos dados de estoque. Para os demais contextos, mantivemos os pacotes técnicos preexistentes como etapa incremental, em vez de uma movimentação ampla de arquivos; o mapeamento e essa diferença em relação ao plano estão em [docs/arquitetura](./docs/arquitetura/README.md).
+
+Uma requisição informa tipo sanguíneo, componente e quantidade de bolsas (padrão 1 para compatibilidade com requisições já cadastradas). A raiz `Alocacao` rejeita violações e escolhe bolsas elegíveis por FEFO. Os testes unitários do agregado não dependem de Spring ou banco; o cenário Cucumber automatizado valida a seleção de duas bolsas entre três elegíveis.
+
+Para executar os testes:
+
+```bash
+cd back-end
+./mvnw -Dtest=AlocacaoTest,RunCucumberTest test
+./mvnw clean verify
+```
+
 ### Como rodar o projeto
 
 **Pré-requisitos:** Java 21 (JDK). O Maven não precisa estar instalado — o projeto inclui o wrapper `mvnw`.
@@ -40,7 +56,7 @@ O sistema gerencia o estoque por tipo e componente, recebe requisições dos hos
 1. Clone o repositório e entre na pasta do back-end:
 ```bash
    git clone https://github.com/Vitoria-Gabrielly-DEV/Tuguy-Rota-Vital.git
-   cd Tuguy-Rota-Vital/back-end/tuguy
+   cd Tuguy-Rota-Vital/back-end
 ```
 2. Execute a aplicação:
 ```bash
@@ -95,7 +111,7 @@ O sistema calcula a rota entre o hospital de estoque da bolsa e o destino da req
 ## Repositório e links úteis
 
 - **Repositório:** https://github.com/Vitoria-Gabrielly-DEV/Tuguy-Rota-Vital
-- **Ambiente/deploy:** *a definir*
+- **Ambiente/deploy:** https://hemoflash-rota-vital.onrender.com/ (deploy automático ao receber push em `main`)
 - **Quadro de acompanhamento:** https://algs2.atlassian.net/jira/software/c/projects/PI3E3/boards/10 (colunas: Squad | Disciplina | Entrega | Unidade | Semana prevista | Status | Dependências | Riscos | Observações)
 - **Planejamento oficial:** `Planejamento_Projeto_Integrador_3.pdf`
 
@@ -346,7 +362,7 @@ A Release 1 prioriza três histórias:
 
 **Testes de integração:** utilizam Spring Boot, MockMvc e banco H2 em memória para verificar operações com requisições, bolsas, consultas e alocações.
 
-**Testes de aceitação:** os cenários em formato Gherkin estão descritos no Story Map e representam os comportamentos esperados das três histórias da Release 1. Esses cenários documentados não equivalem, por si só, a testes BDD automatizados.
+**Testes de aceitação:** o cenário Gherkin automatizado de Alocação está em `back-end/src/test/resources/features/alocacao/alocacao-fefo.feature` e é executado pelo Cucumber durante `mvn clean verify`.
 
 ### Priorização baseada em riscos
 
@@ -370,16 +386,15 @@ A configuração da proteção da branch `main`, exigindo verificações bem-suc
 ### Limitações e lacunas de cobertura
 
 - A cobertura percentual de código ainda não foi mensurada por uma ferramenta específica, como JaCoCo.
-- Os cenários Gherkin estão documentados, mas não foram apresentados como testes de aceitação automatizados.
 - A execução bem-sucedida da CI não comprova que todas as regras foram originalmente implementadas seguindo TDD.
 - Ainda é necessária evidência cronológica de pelo menos um ciclo Red → Green, com teste falhando antes da implementação e passando após a correção.
 - O sistema é um projeto acadêmico e seus testes não constituem validação clínica ou autorização para uso em decisões transfusionais reais.
 
 ### Uso de inteligência artificial
 
-Foi utilizada inteligência artificial generativa como ferramenta de apoio à organização da documentação, elaboração de cenários de teste e preparação de código de testes unitários.
+Foi utilizado o **Copilot SDK no VS Code** (IA generativa) para analisar os requisitos e o código, apoiar a estruturação da refatoração DDD, implementar testes unitários e o cenário Cucumber e atualizar a documentação.
 
-O material gerado foi submetido à revisão humana e integrado ao repositório pelos integrantes da equipe. A execução dos testes pelo GitHub Actions foi utilizada como verificação técnica complementar. A responsabilidade pela avaliação, manutenção e entrega do projeto permanece com a equipe.
+As alterações foram verificadas por `./mvnw clean verify` e revisão do diff. O workflow também está configurado para comparar o SHA publicado no Render e consultar o healthcheck após o deploy em `main`; esse smoke test remoto só será executado quando a alteração for enviada à branch. O resultado automatizado não substitui a revisão e a responsabilidade da equipe pela entrega.
 
 
 ## Evidências do ciclo TDD — RED → GREEN

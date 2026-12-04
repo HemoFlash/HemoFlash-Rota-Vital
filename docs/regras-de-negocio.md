@@ -1,14 +1,14 @@
 # Rota Vital — Regras de Negócio (Service Layer)
 
-> Complementa `modelo-dominio.md`. Aqui as regras já vêm mapeadas por serviço/método/exceção, prontas para virar código na Unidade 1 de POO.
+> Complementa o modelo de domínio e registra as regras aplicadas pela implementação atual.
 
 ## RequisicaoService
 
 | ID | Regra | Onde aplicar | Erro sugerido | Origem |
 |---|---|---|---|---|
-| RN01 | `hospitalId`, `tipoABORh`, `componente` e `quantidade` são obrigatórios ao registrar requisição | `registrar()` | `CampoObrigatorioAusenteException` indicando qual campo falta | HU02 C2 |
-| RN02 | Requisição registrada recebe `id` automático e `status = PENDENTE` | `registrar()` | — | HU02 C1 |
-| RN03 | `tipoABORh` deve ser um valor válido do enum de tipos sanguíneos | `registrar()` / validação de entrada | `TipoSanguineoInvalidoException` | HU04 |
+| RN01 | `hospitalDestino`, `tipoSanguineo`, `componente` e `quantidadeSolicitada` são obrigatórios ao registrar requisição; a quantidade deve ser maior que zero | `requisicaocontroller.salvar()` e validação de entrada | Erros de validação associados ao campo | HU02 C2 |
+| RN02 | Requisição registrada recebe `id` automático; registros anteriores à quantidade solicitada mantêm o padrão de uma bolsa | `requisicaoservice.salvar()` / migração SQL | — | HU02 C1 |
+| RN03 | `tipoSanguineo` deve ser um dos oito tipos ABO/Rh aceitos pelo domínio | `TipoSanguineo` na criação da alocação | `IllegalArgumentException` | HU04 |
 
 ## BolsaService / AlocacaoService
 
