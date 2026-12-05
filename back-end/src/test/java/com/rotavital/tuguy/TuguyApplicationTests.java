@@ -804,15 +804,17 @@ class TuguyApplicationTests {
 	void alocacaoIndividualConfirmaBolsaFefoSelecionada() throws Exception {
 		requisicao requisicao = requisicaoDeTeste(
 				"Requisição com seleção individual", "Teste de alocação individual", "Alta", "A+");
+		String componenteFefo = "FEFO_TESTE_" + System.nanoTime();
+		requisicao.setComponente(componenteFefo);
 		requisicao = requisicaoService.salvar(requisicao);
 		Long requisicaoId = requisicao.getId();
 		LocalDate hoje = LocalDate.now();
 
 		bolsahemocomponente posterior = bolsaService.criar(new bolsahemocomponente(
-				null, "INDIVIDUAL-30-" + requisicaoId, "A+", "Hemácias", 250,
+				null, "INDIVIDUAL-30-" + requisicaoId, "A+", componenteFefo, 250,
 				hoje, hoje.plusDays(30), "DISPONIVEL", null));
 		bolsahemocomponente fefo = bolsaService.criar(new bolsahemocomponente(
-				null, "INDIVIDUAL-10-" + requisicaoId, "O+", "Hemácias", 250,
+				null, "INDIVIDUAL-10-" + requisicaoId, "O+", componenteFefo, 250,
 				hoje, hoje.plusDays(10), "DISPONIVEL", null));
 
 		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}",
