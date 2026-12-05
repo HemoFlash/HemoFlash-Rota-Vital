@@ -363,6 +363,7 @@ class TuguyApplicationTests {
 						.param("descricao", "Teste de validação do hospital de destino")
 						.param("prioridade", "Alta")
 						.param("tipoSanguineo", "B-")
+						.param("componente", "HEMACIAS")
 						.param("hospitalDestino", "HOSPITAL_INEXISTENTE"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("requisicao"))
@@ -470,7 +471,7 @@ class TuguyApplicationTests {
 				.andExpect(view().name("bolsas"))
 				.andExpect(content().string(containsString("COMPATIVEL-" + requisicao.getId())))
 				.andExpect(content().string(not(containsString("INCOMPATIVEL-" + requisicao.getId()))))
-				.andExpect(content().string(containsString("Confirmar alocação FEFO")))
+				.andExpect(content().string(containsString("Alocar</button>")))
 				.andExpect(content().string(not(containsString("Editar"))))
 				.andExpect(content().string(not(containsString("Remover"))));
 	}
@@ -505,14 +506,10 @@ class TuguyApplicationTests {
 				.getResponse()
 				.getContentAsString();
 
-		org.junit.jupiter.api.Assertions.assertTrue(
-				listaAntesDaAlocacao.contains(fefo.getCodigo()));
-		org.junit.jupiter.api.Assertions.assertTrue(
-				listaAntesDaAlocacao.contains(seguinte.getCodigo()));
-		org.junit.jupiter.api.Assertions.assertFalse(
-				listaAntesDaAlocacao.contains("HASH-OUTRO-COMPONENTE-" + pedido.getId()));
-		org.junit.jupiter.api.Assertions.assertFalse(
-				listaAntesDaAlocacao.contains("HASH-INCOMPATIVEL-" + pedido.getId()));
+		org.junit.jupiter.api.Assertions.assertTrue(listaAntesDaAlocacao.contains(fefo.getCodigo()));
+		org.junit.jupiter.api.Assertions.assertTrue(listaAntesDaAlocacao.contains(seguinte.getCodigo()));
+		org.junit.jupiter.api.Assertions.assertFalse(listaAntesDaAlocacao.contains("HASH-OUTRO-COMPONENTE-" + pedido.getId()));
+		org.junit.jupiter.api.Assertions.assertFalse(listaAntesDaAlocacao.contains("HASH-INCOMPATIVEL-" + pedido.getId()));
 		org.junit.jupiter.api.Assertions.assertTrue(
 				listaAntesDaAlocacao.indexOf(fefo.getCodigo())
 						< listaAntesDaAlocacao.indexOf(seguinte.getCodigo()));
@@ -732,11 +729,12 @@ class TuguyApplicationTests {
 				null, "BOLSA-ALOCAVEL-" + primeira.getId(), "O+", "Hemácias", 250,
 				LocalDate.now(), LocalDate.now().plusDays(10), "DISPONIVEL", null));
 
-		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa", primeira.getId()))
+		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}",
+						primeira.getId(), bolsa.getId()))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/requisicoes/" + primeira.getId() + "/alocar-bolsa"))
 				.andExpect(flash().attribute("sucessoAlocacao",
-						"1 bolsa(s) alocada(s) por validade (FEFO)."));
+						"Bolsa alocada para a requisição com sucesso."));
 
 		bolsahemocomponente alocada = bolsaService.buscarPorId(bolsa.getId()).orElseThrow();
 		org.junit.jupiter.api.Assertions.assertEquals("ALOCADA", alocada.getStatus());
@@ -746,10 +744,11 @@ class TuguyApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(content().string(not(containsString("BOLSA-ALOCAVEL-" + primeira.getId()))));
 
-		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa", segunda.getId()))
+		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}",
+						segunda.getId(), bolsa.getId()))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(flash().attribute("erroAlocacao",
-						"Quantidade insuficiente de bolsas compatíveis e disponíveis: solicitadas 1, encontradas 0."));
+						"A bolsa não está mais disponível para alocação"));
 		org.junit.jupiter.api.Assertions.assertEquals(primeira.getId(),
 				bolsaService.buscarPorId(bolsa.getId()).orElseThrow().getRequisicao().getId());
 	}
@@ -802,34 +801,38 @@ class TuguyApplicationTests {
 	}
 
 	@Test
-	void alocacaoConfirmaQuantidadeSolicitadaEmOrdemFefo() throws Exception {
+	void alocacaoIndividualConfirmaBolsaFefoSelecionada() throws Exception {
 		requisicao requisicao = requisicaoDeTeste(
-				"Requisição com duas bolsas", "Teste de alocação em lote", "Alta", "A+");
-		requisicao.setQuantidadeSolicitada(2);
+				"Requisição com seleção individual", "Teste de alocação individual", "Alta", "A+");
 		requisicao = requisicaoService.salvar(requisicao);
 		Long requisicaoId = requisicao.getId();
 		LocalDate hoje = LocalDate.now();
 
-		bolsaService.criar(new bolsahemocomponente(null, "LOTE-30-" + requisicaoId, "A+", "Hemácias",
-				250, hoje, hoje.plusDays(30), "DISPONIVEL", null));
-		bolsaService.criar(new bolsahemocomponente(null, "LOTE-10-" + requisicaoId, "O+", "Hemácias",
-				250, hoje, hoje.plusDays(10), "DISPONIVEL", null));
-		bolsaService.criar(new bolsahemocomponente(null, "LOTE-20-" + requisicaoId, "A-", "Hemácias",
-				250, hoje, hoje.plusDays(20), "DISPONIVEL", null));
+		bolsahemocomponente posterior = bolsaService.criar(new bolsahemocomponente(
+				null, "INDIVIDUAL-30-" + requisicaoId, "A+", "Hemácias", 250,
+				hoje, hoje.plusDays(30), "DISPONIVEL", null));
+		bolsahemocomponente fefo = bolsaService.criar(new bolsahemocomponente(
+				null, "INDIVIDUAL-10-" + requisicaoId, "O+", "Hemácias", 250,
+				hoje, hoje.plusDays(10), "DISPONIVEL", null));
 
-		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa", requisicaoId))
+		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}",
+						requisicaoId, posterior.getId()))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(flash().attribute("erroAlocacao",
+						"A alocação deve respeitar a bolsa compatível disponível com validade mais próxima"));
+
+		mockMvc.perform(post("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}",
+						requisicaoId, fefo.getId()))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(flash().attribute("sucessoAlocacao",
-						"2 bolsa(s) alocada(s) por validade (FEFO)."));
+						"Bolsa alocada para a requisição com sucesso."));
 
-		List<String> alocadas = bolsaService.listarTodos().stream()
-				.filter(bolsa -> bolsa.getRequisicao() != null
-						&& requisicaoId.equals(bolsa.getRequisicao().getId()))
-				.map(bolsahemocomponente::getCodigo)
-				.sorted()
-				.toList();
-		org.junit.jupiter.api.Assertions.assertEquals(
-				List.of("LOTE-10-" + requisicaoId, "LOTE-20-" + requisicaoId), alocadas);
+		org.junit.jupiter.api.Assertions.assertEquals("ALOCADA",
+				bolsaService.buscarPorId(fefo.getId()).orElseThrow().getStatus());
+		org.junit.jupiter.api.Assertions.assertEquals(requisicaoId,
+				bolsaService.buscarPorId(fefo.getId()).orElseThrow().getRequisicao().getId());
+		org.junit.jupiter.api.Assertions.assertEquals("DISPONIVEL",
+				bolsaService.buscarPorId(posterior.getId()).orElseThrow().getStatus());
 	}
 
 	@Test
