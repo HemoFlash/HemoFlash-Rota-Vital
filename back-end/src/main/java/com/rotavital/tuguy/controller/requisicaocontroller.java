@@ -1,9 +1,11 @@
 package com.rotavital.tuguy.controller;
 
+import com.rotavital.tuguy.contextos.alocacao.application.AlocacaoService;
 import com.rotavital.tuguy.model.bolsahemocomponente;
 import com.rotavital.tuguy.model.hospital;
 import com.rotavital.tuguy.model.requisicao;
 import com.rotavital.tuguy.service.bolsahemocomponenteservice;
+import com.rotavital.tuguy.service.EspalhamentoHash;
 import com.rotavital.tuguy.service.hospitalservice;
 import com.rotavital.tuguy.service.requisicaoservice;
 import jakarta.validation.Valid;
@@ -24,12 +26,14 @@ public class requisicaocontroller {
     private final requisicaoservice Service;
     private final bolsahemocomponenteservice BolsaService;
     private final hospitalservice HospitalService;
+    private final AlocacaoService AlocacaoService;
 
     public requisicaocontroller(requisicaoservice service, bolsahemocomponenteservice bolsaService,
-                                hospitalservice hospitalService) {
+                                hospitalservice hospitalService, AlocacaoService alocacaoService) {
         this.Service = service;
         this.BolsaService = bolsaService;
         this.HospitalService = hospitalService;
+        this.AlocacaoService = alocacaoService;
     }
 
     @ModelAttribute("hospitais")
@@ -44,21 +48,44 @@ public class requisicaocontroller {
 
     @GetMapping("/requisicoes/{id}/editar")
     public String editarRequisicao(@PathVariable Long id, Model model) {
-        model.addAttribute("requisicao", Service.buscarPorId(id));
+        requisicao requisicao = Service.buscarPorId(id);
+        requisicao.setComponente(EspalhamentoHash.normalizarComponente(requisicao.getComponente()));
+        model.addAttribute("requisicao", requisicao);
         return "requisicao";
     }
 
     @GetMapping("/requisicoes/{requisicaoId}/alocar-bolsa")
-    public String listarBolsasParaAlocacao(@PathVariable("requisicaoId") Long requisicaoId, Model model) {
+    public String listarBolsasParaAlocacao(@PathVariable Long requisicaoId, Model model) {
         requisicao requisicao = Service.buscarPorId(requisicaoId);
+        List<bolsahemocomponente> bolsas = BolsaService.listarParaAlocacao(
+                requisicaoId, requisicao.getTipoSanguineo(), requisicao.getComponente());
         model.addAttribute("requisicao", requisicao);
-        model.addAttribute("bolsas",
-                BolsaService.consultarPorHashCompatibilidadeFefo(requisicao));
+        model.addAttribute("bolsas", bolsas);
+        model.addAttribute("podeAlocar", bolsas.size() >= requisicao.getQuantidadeSolicitada());
         model.addAttribute("podePlanejarRota", BolsaService.temBolsaAlocada(requisicaoId));
         if (requisicao.getHospitalDestino() != null) {
             model.addAttribute("hospitalDestino", HospitalService.buscarPorCodigo(requisicao.getHospitalDestino()));
         }
         return "bolsas";
+    }
+
+    @PostMapping("/requisicoes/{requisicaoId}/alocar-bolsa")
+    public String confirmarAlocacao(@PathVariable Long requisicaoId,
+                                    RedirectAttributes redirectAttributes) {
+        requisicao requisicao = Service.buscarPorId(requisicaoId);
+        try {
+            var alocacao = AlocacaoService.confirmar(
+                    requisicaoId,
+                    requisicao.getTipoSanguineo(),
+                    requisicao.getComponente(),
+                    requisicao.getQuantidadeSolicitada());
+            redirectAttributes.addFlashAttribute(
+                    "sucessoAlocacao",
+                    alocacao.quantidadeAlocada() + " bolsa(s) alocada(s) por validade (FEFO).");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("erroAlocacao", e.getMessage());
+        }
+        return "redirect:/requisicoes/" + requisicaoId + "/alocar-bolsa";
     }
 
     @PostMapping("/requisicoes/{requisicaoId}/alocar-bolsa/{bolsaId}")

@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -220,6 +222,30 @@ public class bolsahemocomponenteservice {
     public List<bolsahemocomponente> listarDisponiveis() {
         return repository.findAll().stream()
                 .filter(bolsahemocomponente::estaDisponivel)
+                .toList();
+    }
+
+    public List<bolsahemocomponente> listarParaAlocacao(
+            Long requisicaoId, String tipoSanguineo, String componente) {
+        if (requisicaoId == null || tipoSanguineo == null || tipoSanguineo.isBlank()
+                || componente == null || componente.isBlank()) {
+            return List.of();
+        }
+
+        String componenteNormalizado = EspalhamentoHash.normalizarComponente(componente);
+        return repository.findAll().stream()
+                .filter(bolsahemocomponente::estaDisponivel)
+                .filter(bolsa -> bolsa.getDataValidade() != null
+                        && !bolsa.getDataValidade().isBefore(LocalDate.now()))
+                .filter(bolsa -> compatibilidadeABOService.testeABO(
+                        tipoSanguineo, bolsa.getTipoSanguineo()))
+                .filter(bolsa -> componenteNormalizado.equals(
+                        EspalhamentoHash.normalizarComponente(bolsa.getComponente())))
+                .sorted(Comparator.comparing(bolsahemocomponente::getDataValidade)
+                        .thenComparing(bolsa -> bolsa.getCodigo() == null ? "" : bolsa.getCodigo(),
+                                String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(bolsahemocomponente::getId,
+                                Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 }
