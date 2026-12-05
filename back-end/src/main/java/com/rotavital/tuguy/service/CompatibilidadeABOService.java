@@ -1,6 +1,5 @@
 package com.rotavital.tuguy.service;
 
-import com.rotavital.tuguy.contextos.alocacao.domain.TipoSanguineo;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
@@ -30,9 +29,15 @@ public class CompatibilidadeABOService {
     };
 
     public boolean testeABO(String tipoRequisicao, String tipoBolsa) {
-        try {
-            return new TipoSanguineo(tipoRequisicao).recebeDe(new TipoSanguineo(tipoBolsa));
-        } catch (IllegalArgumentException e) {
+        String receptor = normalizar(tipoRequisicao);
+        String doador = normalizar(tipoBolsa);
+        if (receptor == null || doador == null) {
+            return false;
+        }
+
+        int indiceReceptor = indiceTipoSanguineo(receptor);
+        int indiceDoador = indiceTipoSanguineo(doador);
+        if (indiceReceptor < 0 || indiceDoador < 0) {
             return false;
         }
 
